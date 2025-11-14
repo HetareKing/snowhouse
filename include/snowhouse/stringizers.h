@@ -51,40 +51,27 @@ namespace snowhouse
       static const bool value = sizeof(compile_time_check_const_iterator<T>(nullptr)) == sizeof(yes);
     };
 
+    template<typename T>
+    using begin_return_type = decltype(std::declval<const T>().begin());
+    template<typename T, typename ITERATOR>
+    std::is_same<begin_return_type<T>, ITERATOR> compile_time_check_begin(begin_return_type<T>*);
+    template<typename T, typename ITERATOR>
+    std::false_type compile_time_check_begin(T*);
+
+    template<typename T>
+    using end_return_type = decltype(std::declval<const T>().end());
+    template<typename T, typename ITERATOR>
+    std::is_same<end_return_type<T>, ITERATOR> compile_time_check_end(end_return_type<T>*);
+    template<typename T, typename ITERATOR>
+    std::false_type compile_time_check_end(T*);
+
     template<typename T, bool = is_const_iterable<T>::value>
     struct is_container
     {
       using Iterator = typename T::const_iterator;
 
-      struct FallbackBeginEnd
-      {
-        Iterator begin() const;
-        Iterator end() const;
-      };
-
-      using fallback_method = Iterator (FallbackBeginEnd::*)() const;
-
-      template<typename CLASS, CLASS>
-      struct is_of_type;
-
-      template<typename CLASS>
-      static no compile_time_check_begin(is_of_type<fallback_method, &CLASS::begin>*);
-
-      template<typename CLASS>
-      static no compile_time_check_end(is_of_type<fallback_method, &CLASS::end>*);
-
-      template<typename>
-      static yes compile_time_check_begin(...);
-
-      template<typename>
-      static yes compile_time_check_end(...);
-
-      struct FallbackContainer : T, FallbackBeginEnd
-      {
-      };
-
-      static const bool has_begin = sizeof(compile_time_check_begin<FallbackContainer>(0)) == sizeof(yes);
-      static const bool has_end = sizeof(compile_time_check_end<FallbackContainer>(0)) == sizeof(yes);
+      static const bool has_begin = decltype(compile_time_check_begin<T, Iterator>(nullptr))::value;
+      static const bool has_end = decltype(compile_time_check_end<T, Iterator>(nullptr))::value;
 
       static const bool value = has_begin && has_end;
     };
